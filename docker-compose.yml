@@ -37,5 +37,14 @@ services:
     environment:
       - MONGO_URI=mongodb://mongodb:27017/res_db
 
+  gateway:
+    build: ./gateway
+    ports:
+      - "8000:8000"
+    depends_on:
+      - auth-service
+      - trajet-service
+      - reservation-service   
+
 volumes:
   mongo-data:
