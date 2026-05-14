@@ -50,3 +50,15 @@ app.get('/trajet/check/:id', async (req, res) => {
 });
 
 app.listen(3000, () => console.log("Trajet Service running on port 3000"));
+
+app.get('/', (req, res) => {
+    res.json({ 
+        service: "Trajet Service", 
+        status: "OK",
+        message: "Bienvenue sur l'API des trajets sécurisée !" 
+    });
+});
+
+app.post('/create', (req, res) => {
+    res.json({ message: "Route de création de trajet bientôt disponible" });
+});
