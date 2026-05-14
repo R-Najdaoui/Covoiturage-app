@@ -1,64 +1,109 @@
+if (typeof global.crypto === 'undefined') {
+    global.crypto = require('crypto');
+}
+const crypto = require('crypto');
 const express = require("express");
 const mongoose = require("mongoose");
+const Trajet = require("./models/Trajet");
+
 const app = express();
+const PORT = 3000;
+
+// URI de connexion MongoDB
+const MONGO_URI = process.env.MONGO_URI || "mongodb://mongodb:27017/trajet_db";
 
 app.use(express.json());
 
-// Connexion à la base de données
+// Connexion à MongoDB
 mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("Connecté à MongoDB"))
-  .catch((err) => console.error("Erreur de connexion:", err));
+  .connect(MONGO_URI)
+  .then(() => console.log("Connecté à MongoDB (Trajet Service)"))
+  .catch((err) => console.error("Erreur de connexion MongoDB :", err));
 
-// Modèle de données
-const Trajet = mongoose.model("Trajet", {
-  email: String,
-  depart: String,
-  destination: String,
-  date: { type: Date, default: Date.now },
+// Route principale du service
+app.get("/", (req, res) => {
+  res.json({
+    service: "Trajet Service",
+    status: "OK",
+    message: "Bienvenue sur l'API des trajets sécurisée !",
+  });
 });
 
-// Publication d'un trajet
-app.post("/trajet", async (req, res) => {
+// Création d’un trajet
+app.post("/create", async (req, res) => {
+  console.log("Headers reçus :", req.headers);
+  console.log("Body reçu :", req.body);
   try {
-    const trajet = new Trajet(req.body);
-    await trajet.save();
-    res.status(201).send(trajet);
+    const { depart, destination, date, prix, placesDisponibles } = req.body;
+
+    // Email récupéré depuis les headers envoyés par la Gateway
+    const conducteurEmail = req.headers["x-user-email"];
+
+    const nouveauTrajet = new Trajet({
+      depart,
+      destination,
+      date,
+      prix,
+      placesDisponibles,
+      conducteurEmail,
+    });
+
+    await nouveauTrajet.save();
+
+    res.status(201).json({
+      message: "Trajet créé avec succès",
+      trajet: nouveauTrajet,
+    });
   } catch (error) {
-    res.status(400).send(error);
+    console.error("Détail de l'erreur :", error);
+    res.status(500).json({
+      error: "Erreur lors de la création du trajet",
+      details: error.message,
+    });
   }
 });
 
-// Récupération de l'historique par utilisateur
+// Liste de tous les trajets
+app.get("/all", async (req, res) => {
+  try {
+    const trajets = await Trajet.find();
+    res.json(trajets);
+  } catch (error) {
+    res.status(500).json({
+      error: "Erreur lors de la récupération des trajets",
+    });
+  }
+});
+
+// Historique des trajets par email
 app.get("/trajet/:email", async (req, res) => {
   try {
-    const trajets = await Trajet.find({ email: req.params.email });
+    const trajets = await Trajet.find({
+      conducteurEmail: req.params.email,
+    });
+
     res.json(trajets);
   } catch (error) {
     res.status(500).send(error);
   }
 });
 
-app.get('/trajet/check/:id', async (req, res) => {
-    try {
-        const trajet = await Trajet.findById(req.params.id);
-        if (trajet) return res.sendStatus(200);
-        res.sendStatus(404);
-    } catch (error) {
-        res.sendStatus(404);
+// Vérification de l’existence d’un trajet
+app.get("/trajet/check/:id", async (req, res) => {
+  try {
+    const trajet = await Trajet.findById(req.params.id);
+
+    if (trajet) {
+      return res.sendStatus(200);
     }
+
+    res.sendStatus(404);
+  } catch (error) {
+    res.sendStatus(404);
+  }
 });
 
-app.listen(3000, () => console.log("Trajet Service running on port 3000"));
-
-app.get('/', (req, res) => {
-    res.json({ 
-        service: "Trajet Service", 
-        status: "OK",
-        message: "Bienvenue sur l'API des trajets sécurisée !" 
-    });
-});
-
-app.post('/create', (req, res) => {
-    res.json({ message: "Route de création de trajet bientôt disponible" });
+// Démarrage du serveur
+app.listen(PORT, () => {
+  console.log(`Trajet Service écoute sur le port ${PORT}`);
 });

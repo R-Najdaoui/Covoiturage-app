@@ -31,12 +31,9 @@ const verifyToken = (req, res, next) => {
   }
 
   try {
-    // Vérifie la validité du token
     const verified = jwt.verify(token, SECRET_KEY);
-
-    // Ajoute les données utilisateur à la requête
     req.user = verified;
-
+    req.headers["x-user-email"] = verified.email;
     next();
   } catch (err) {
     res.status(403).json({
