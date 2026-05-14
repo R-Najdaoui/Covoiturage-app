@@ -1,23 +1,38 @@
-version: '3.8'
-
 services:
+  # Base de données NoSQL globale
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
   auth-service:
     build: ./auth-service
     ports:
       - "3001:3000"
+    depends_on:
+      - mongodb
     environment:
-      - NODE_ENV=development
+      - MONGO_URI=mongodb://mongodb:27017/auth_db
 
   trajet-service:
     build: ./trajet-service
     ports:
       - "3002:3000"
+    depends_on:
+      - mongodb
     environment:
-      - NODE_ENV=development
+      - MONGO_URI=mongodb://mongodb:27017/trajet_db
 
   reservation-service:
     build: ./reservation-service
     ports:
       - "3003:3000"
+    depends_on:
+      - mongodb
     environment:
-      - NODE_ENV=development
+      - MONGO_URI=mongodb://mongodb:27017/res_db
+
+volumes:
+  mongo-data:
