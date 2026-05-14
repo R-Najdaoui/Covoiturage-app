@@ -39,4 +39,14 @@ app.get("/trajet/:email", async (req, res) => {
   }
 });
 
+app.get('/trajet/check/:id', async (req, res) => {
+    try {
+        const trajet = await Trajet.findById(req.params.id);
+        if (trajet) return res.sendStatus(200);
+        res.sendStatus(404);
+    } catch (error) {
+        res.sendStatus(404);
+    }
+});
+
 app.listen(3000, () => console.log("Trajet Service running on port 3000"));
