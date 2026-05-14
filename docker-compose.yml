@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=development
+
+  trajet-service:
+    build: ./trajet-service
+    ports:
+      - "3002:3000"
+    environment:
+      - NODE_ENV=development
+
+  reservation-service:
+    build: ./reservation-service
+    ports:
+      - "3003:3000"
+    environment:
+      - NODE_ENV=development
