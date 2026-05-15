@@ -58,7 +58,7 @@ app.get("/", (req, res) => {
     service: "Trajet Service",
     status: "OK",
     message:
-      "Bienvenue sur l'API des trajets sécurisée !",
+      "Bienvenue sur l'API des trajets!",
   });
 });
 

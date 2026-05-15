@@ -70,7 +70,7 @@ app.post("/register", async (req, res) => {
     console.log(`Nouvel utilisateur inscrit : ${email}`);
 
     res.status(201).json({
-      message: "Utilisateur créé (sécurisé)",
+      message: "Utilisateur créé",
     });
   } catch (err) {
     console.error("ERREUR REGISTER :", err);
