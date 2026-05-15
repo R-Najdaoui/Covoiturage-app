@@ -56,7 +56,8 @@ const swaggerOptions = {
     info: {
       title: "API Covoiturage Gateway",
       version: "1.0.0",
-      description: "Documentation de la Gateway et des micro-services",
+      description:
+        "Documentation de la Gateway et des micro-services",
     },
     servers: [
       {
@@ -70,7 +71,11 @@ const swaggerOptions = {
 const specs = swaggerJsdoc(swaggerOptions);
 
 // Route de documentation Swagger
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(specs));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(specs),
+);
 
 // Route publique pour l'authentification
 app.use(
@@ -97,6 +102,19 @@ app.use(
   }),
 );
 
+// Nouvelle route protégée pour /trajet
+app.use(
+  "/trajet",
+  authenticateToken,
+  createProxyMiddleware({
+    target: "http://trajet-service:3000",
+    changeOrigin: true,
+    pathRewrite: {
+      "^/trajet": "",
+    },
+  }),
+);
+
 // Route protégée pour les réservations
 app.use(
   "/reservations",
@@ -112,6 +130,11 @@ app.use(
 
 // Démarrage du serveur Gateway
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`[OK] Gateway active sur le port ${PORT}`);
-  console.log(`[OK] Documentation : http://localhost:${PORT}/api-docs`);
+  console.log(
+    `[OK] Gateway active sur le port ${PORT}`,
+  );
+
+  console.log(
+    `[OK] Documentation : http://localhost:${PORT}/api-docs`,
+  );
 });

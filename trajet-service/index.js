@@ -50,9 +50,7 @@ app.post("/create", async (req, res) => {
   try {
     const {
       depart,
-      destination,
-      date,
-      prix,
+      arrivee,
       placesDisponibles,
     } = req.body;
 
@@ -62,19 +60,14 @@ app.post("/create", async (req, res) => {
 
     const nouveauTrajet = new Trajet({
       depart,
-      destination,
-      date,
-      prix,
+      arrivee,
       placesDisponibles,
       conducteurEmail,
     });
 
     await nouveauTrajet.save();
 
-    res.status(201).json({
-      message: "Trajet créé avec succès",
-      trajet: nouveauTrajet,
-    });
+    res.status(201).json(nouveauTrajet);
   } catch (error) {
     console.error(
       "Détail de l'erreur :",
@@ -103,8 +96,8 @@ app.get("/all", async (req, res) => {
   }
 });
 
-// Historique des trajets par email
-app.get("/trajet/:email", async (req, res) => {
+// Liste des trajets par utilisateur
+app.get("/by-user/:email", async (req, res) => {
   try {
     const trajets = await Trajet.find({
       conducteurEmail: req.params.email,
@@ -112,7 +105,10 @@ app.get("/trajet/:email", async (req, res) => {
 
     res.json(trajets);
   } catch (error) {
-    res.status(500).send(error);
+    res.status(500).json({
+      error:
+        "Erreur lors de la récupération des trajets utilisateur",
+    });
   }
 });
 
