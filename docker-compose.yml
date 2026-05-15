@@ -1,44 +1,61 @@
 services:
-  # Base de données NoSQL globale
+  # Instance Mongo pour Auth et Trajets
   mongodb:
     image: mongo:latest
+    container_name: mongodb
     ports:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    networks:
+      - covoiturage-network
+
+  # Instance Mongo pour réservations
+  mongodb-res:
+    image: mongo:latest
+    container_name: mongodb-res
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo-res-data:/data/db
+    networks:
+      - covoiturage-network
 
   auth-service:
     build: ./auth-service
-    ports:
-      - "3001:3000"
+    container_name: auth-service
     depends_on:
       - mongodb
-    env_file:
-      - .env
     environment:
       - MONGO_URI=mongodb://mongodb:27017/auth_db
       - JWT_SECRET=${JWT_SECRET}
+    networks:
+      - covoiturage-network
 
   trajet-service:
     build: ./trajet-service
-    ports:
-      - "3002:3000"
+    container_name: trajet-service
     depends_on:
       - mongodb
     environment:
       - MONGO_URI=mongodb://mongodb:27017/trajet_db
+    networks:
+      - covoiturage-network
 
   reservation-service:
     build: ./reservation-service
-    ports:
-      - "3003:3000"
+    container_name: reservation-service
     depends_on:
-      - mongodb
+      - mongodb-res
     environment:
-      - MONGO_URI=mongodb://mongodb:27017/res_db
+      - MONGO_URI=mongodb://mongodb-res:27017/res_db
+      - JWT_SECRET=${JWT_SECRET}
+    networks:
+      - covoiturage-network
 
   gateway:
     build: ./gateway
+    container_name: gateway
     ports:
       - "8080:8080"
     environment:
@@ -46,7 +63,14 @@ services:
     depends_on:
       - auth-service
       - trajet-service
-      - reservation-service   
+      - reservation-service
+    networks:
+      - covoiturage-network
+
+networks:
+  covoiturage-network:
+    driver: bridge
 
 volumes:
   mongo-data:
+  mongo-res-data:

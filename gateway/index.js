@@ -9,6 +9,7 @@ const PORT = 8080;
 
 // Clé utilisée pour vérifier les JWT
 const SECRET_KEY = process.env.JWT_SECRET;
+
 if (!SECRET_KEY) {
   console.error(
     "ERREUR : JWT_SECRET n'est pas défini dans l'environnement de la Gateway",
@@ -17,7 +18,7 @@ if (!SECRET_KEY) {
 }
 
 // Middleware de vérification du token JWT
-const verifyToken = (req, res, next) => {
+const authenticateToken = (req, res, next) => {
   const authHeader = req.headers["authorization"];
 
   // Format attendu : Bearer TOKEN
@@ -26,20 +27,26 @@ const verifyToken = (req, res, next) => {
   // Vérifie la présence du token
   if (!token) {
     return res.status(401).json({
-      message: "Accès refusé. Token manquant.",
+      message: "Token manquant",
     });
   }
 
-  try {
-    const verified = jwt.verify(token, SECRET_KEY);
-    req.user = verified;
-    req.headers["x-user-email"] = verified.email;
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    // Vérifie la validité du token
+    if (err) {
+      return res.status(403).json({
+        message: "Token invalide",
+      });
+    }
+
+    // Ajoute les données utilisateur à la requête
+    req.user = user;
+
+    // Transmet l'email utilisateur aux micro-services
+    req.headers["x-user-email"] = user.email;
+
     next();
-  } catch (err) {
-    res.status(403).json({
-      message: "Token invalide ou expiré.",
-    });
-  }
+  });
 };
 
 // Configuration Swagger
@@ -80,12 +87,25 @@ app.use(
 // Route protégée pour les trajets
 app.use(
   "/trajets",
-  verifyToken,
+  authenticateToken,
   createProxyMiddleware({
     target: "http://trajet-service:3000",
     changeOrigin: true,
     pathRewrite: {
       "^/trajets": "",
+    },
+  }),
+);
+
+// Route protégée pour les réservations
+app.use(
+  "/reservations",
+  authenticateToken,
+  createProxyMiddleware({
+    target: "http://reservation-service:3000",
+    changeOrigin: true,
+    pathRewrite: {
+      "^/reservations": "",
     },
   }),
 );
