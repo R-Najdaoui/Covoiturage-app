@@ -5,6 +5,7 @@ if (typeof global.crypto === "undefined") {
 const crypto = require("crypto");
 const express = require("express");
 const mongoose = require("mongoose");
+const Joi = require("joi");
 const Trajet = require("./models/Trajet");
 
 const app = express();
@@ -16,6 +17,25 @@ const MONGO_URI =
   "mongodb://mongodb:27017/trajet_db";
 
 app.use(express.json());
+
+// Schéma de validation Joi
+const trajetValidationSchema = Joi.object({
+  depart: Joi.string()
+    .min(2)
+    .max(50)
+    .required(),
+
+  arrivee: Joi.string()
+    .min(2)
+    .max(50)
+    .required(),
+
+  placesDisponibles: Joi.number()
+    .integer()
+    .min(1)
+    .max(10)
+    .required(),
+});
 
 // Connexion à MongoDB
 mongoose
@@ -46,6 +66,19 @@ app.get("/", (req, res) => {
 app.post("/create", async (req, res) => {
   console.log("Headers reçus :", req.headers);
   console.log("Body reçu :", req.body);
+
+  // Validation des données
+  const { error } =
+    trajetValidationSchema.validate(
+      req.body,
+    );
+
+  if (error) {
+    return res.status(400).json({
+      error: "Données invalides",
+      details: error.details[0].message,
+    });
+  }
 
   try {
     const {

@@ -21,10 +21,9 @@ if (!SECRET_KEY) {
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers["authorization"];
 
-  // Format attendu : Bearer TOKEN
-  const token = authHeader && authHeader.split(" ")[1];
+  const token =
+    authHeader && authHeader.split(" ")[1];
 
-  // Vérifie la présence du token
   if (!token) {
     return res.status(401).json({
       message: "Token manquant",
@@ -32,17 +31,13 @@ const authenticateToken = (req, res, next) => {
   }
 
   jwt.verify(token, SECRET_KEY, (err, user) => {
-    // Vérifie la validité du token
     if (err) {
       return res.status(403).json({
         message: "Token invalide",
       });
     }
 
-    // Ajoute les données utilisateur à la requête
     req.user = user;
-
-    // Transmet l'email utilisateur aux micro-services
     req.headers["x-user-email"] = user.email;
 
     next();
@@ -54,30 +49,40 @@ const swaggerOptions = {
   definition: {
     openapi: "3.0.0",
     info: {
-      title: "API Covoiturage Gateway",
+      title: "Plateforme de Covoiturage API",
       version: "1.0.0",
       description:
-        "Documentation de la Gateway et des micro-services",
+        "Documentation des microservices (Auth, Trajet, Réservation)",
     },
     servers: [
       {
         url: "http://localhost:8080",
       },
     ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+      },
+    },
+    security: [{ bearerAuth: [] }],
   },
   apis: ["./index.js"],
 };
 
 const specs = swaggerJsdoc(swaggerOptions);
 
-// Route de documentation Swagger
+// Swagger UI route
 app.use(
   "/api-docs",
   swaggerUi.serve,
   swaggerUi.setup(specs),
 );
 
-// Route publique pour l'authentification
+// Auth service (public)
 app.use(
   "/auth",
   createProxyMiddleware({
@@ -89,7 +94,7 @@ app.use(
   }),
 );
 
-// Route protégée pour les trajets
+// Trajets (protected)
 app.use(
   "/trajets",
   authenticateToken,
@@ -102,7 +107,7 @@ app.use(
   }),
 );
 
-// Nouvelle route protégée pour /trajet
+// Trajet single route (protected)
 app.use(
   "/trajet",
   authenticateToken,
@@ -115,7 +120,7 @@ app.use(
   }),
 );
 
-// Route protégée pour les réservations
+// Reservations (protected)
 app.use(
   "/reservations",
   authenticateToken,
@@ -128,12 +133,11 @@ app.use(
   }),
 );
 
-// Démarrage du serveur Gateway
+// Start server
 app.listen(PORT, "0.0.0.0", () => {
   console.log(
     `[OK] Gateway active sur le port ${PORT}`,
   );
-
   console.log(
     `[OK] Documentation : http://localhost:${PORT}/api-docs`,
   );
