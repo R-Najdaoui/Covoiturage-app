@@ -103,7 +103,20 @@ app.get("/trajet/check/:id", async (req, res) => {
   }
 });
 
+
+app.get("/:id", async (req, res) => {
+  try {
+    const trajet = await Trajet.findById(req.params.id);
+    if (!trajet) return res.status(404).json({ message: "Trajet non trouvé" });
+    res.json(trajet);
+  } catch (err) {
+    res.status(500).json({ error: "Erreur lors de la récupération du trajet" });
+  }
+});
+
+
 // Démarrage du serveur
 app.listen(PORT, () => {
   console.log(`Trajet Service écoute sur le port ${PORT}`);
 });
+
